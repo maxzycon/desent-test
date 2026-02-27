@@ -1,0 +1,36 @@
+# Stage 1: Build
+FROM golang:1.24-bullseye as build
+
+WORKDIR /app
+
+# Cache dependencies
+COPY go.mod go.sum ./
+RUN go mod download
+RUN go mod tidy
+
+# Copy the rest of the application source code
+COPY . .
+
+# Build the application
+RUN go build -o main
+
+# Set timezone and link it
+RUN ln -fs /usr/share/zoneinfo/Asia/Jakarta /etc/localtime
+
+# Stage 2: Run
+FROM gcr.io/distroless/base-debian11
+
+WORKDIR /app
+
+# Web service
+EXPOSE 8083
+
+# Copy timezone configuration from build stage
+COPY --from=build /etc/localtime /etc/localtime
+
+# Copy configuration files and built binary from the build stage
+COPY --from=build /app/conf /app/conf
+COPY --from=build /app/main /app/main
+
+# Set the entry point to run the application
+CMD ["./main"]

@@ -1,0 +1,23 @@
+services:
+  api-desent-be:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: api-desent-be
+    restart: unless-stopped
+    # ports:
+    #   - "8085:8083"
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.apidesent.rule=Host(`desent.devku.xyz`)
+      - traefik.http.routers.apidesent.tls=true
+      - traefik.http.routers.apidesent.tls.certresolver=myresolver
+      - traefik.http.middlewares.apidesent-redirectscheme.redirectscheme.scheme=https
+      - traefik.http.middlewares.apidesent-redirectscheme.redirectscheme.permanent=true
+      - traefik.http.services.apidesent.loadbalancer.server.port=8083
+networks:
+  traefik:
+    external: true
